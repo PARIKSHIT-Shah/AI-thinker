@@ -5,11 +5,11 @@ const mongoose = require("mongoose");
 const rateLimit = require("express-rate-limit");
 
 const app = express();
+app.set("trust proxy", 1);
+
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-// The API is meant to defend itself, so basic rate limiting is part of
-// that story too - caps abuse of the /moderate endpoint specifically.
 const moderateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 20,
@@ -24,8 +24,9 @@ mongoose
   .catch((err) => console.error("MongoDB connection error:", err.message));
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
+app.use("/api/moderate", moderateLimiter);
 
-app.use("/api", moderateLimiter, require("./routes/moderate"));
+app.use("/api", require("./routes/moderate"));
 app.use("/api", require("./routes/logs"));
 
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));

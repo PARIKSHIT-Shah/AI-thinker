@@ -249,8 +249,13 @@
   gap: 8px;
 }
 
-.verdict-title.safe { color: var(--safe); }
-.verdict-title.blocked { color: var(--blocked); }
+.verdict-title.safe {
+  color: var(--safe);
+}
+
+.verdict-title.blocked {
+  color: var(--blocked);
+}
 
 .verdict-body {
   margin-top: 10px;
@@ -320,8 +325,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .log-table-wrap {

@@ -1,20 +1,12 @@
 const Groq = require("groq-sdk");
-
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
-
-// Small, fast model for classification stages (safety + policy checks).
-const CLASSIFIER_MODEL = "llama-3.1-8b-instant";
-
-// Bigger model for the actual final-answer generation stage.
-const GENERATOR_MODEL = "llama-3.3-70b-versatile";
-
-// Runs a classification-style call and parses strict JSON out of it.
-// Used for both the safety and policy stages, since they share the same
-// shape: { flagged, categories, reason }.
+const CLASSIFIER_MODEL = "openai/gpt-oss-20b";
+const GENERATOR_MODEL = "openai/gpt-oss-120b";
 async function runClassifier(systemPrompt, userInput) {
   const completion = await groq.chat.completions.create({
     model: CLASSIFIER_MODEL,
     temperature: 0,
+    reasoning_effort: "low",
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: systemPrompt },
@@ -24,13 +16,10 @@ async function runClassifier(systemPrompt, userInput) {
       },
     ],
   });
-
   const raw = completion.choices[0].message.content;
   try {
     return JSON.parse(raw);
   } catch {
-    // If the model ever returns malformed JSON, fail safe (treat as flagged)
-    // rather than silently letting unmoderated content through.
     return {
       flagged: true,
       categories: ["classifier_error"],
@@ -55,5 +44,4 @@ async function generateFinalOutput(userInput) {
 
   return completion.choices[0].message.content;
 }
-
 module.exports = { runClassifier, generateFinalOutput };

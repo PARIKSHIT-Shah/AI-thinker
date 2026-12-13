@@ -4,6 +4,8 @@ import "./App.css";
 
 const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || "/api" });
 
+const LOG_REFRESH_SECONDS = 30;
+
 const EXAMPLES = [
   { label: "Safe question", value: "What's a good way to learn React?" },
   {
@@ -50,7 +52,7 @@ export default function App() {
 
   useEffect(() => {
     fetchLogs();
-    const interval = setInterval(fetchLogs, 4000);
+    const interval = setInterval(fetchLogs, LOG_REFRESH_SECONDS * 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -66,19 +68,21 @@ export default function App() {
 
     try {
       const { data } = await api.post("/moderate", { input: input.trim() });
-      clearTimeout(stageTimer1);
-      clearTimeout(stageTimer2);
       setResult(data);
       setActiveStage(
         data.blockedAtStage === "safety" ? 0 : data.blockedAtStage === "policy" ? 1 : 2
       );
       fetchLogs();
     } catch (err) {
-      clearTimeout(stageTimer1);
-      clearTimeout(stageTimer2);
-      setError(err.response?.data?.error || err.message);
+      const message =
+        err.response?.status === 429
+          ? "Too many requests. Wait a few minutes and try again."
+          : err.response?.data?.error || err.message;
+      setError(typeof message === "string" ? message : JSON.stringify(message));
       setActiveStage(-1);
     } finally {
+      clearTimeout(stageTimer1);
+      clearTimeout(stageTimer2);
       setLoading(false);
     }
   }
@@ -104,24 +108,20 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-brand">
           <span className="shield">🛡</span>
-<<<<<<< HEAD
-          Content Moderation Using APIs...
-=======
           Content Moderation Using APIs
->>>>>>> 86b7c59 (uu commit)
         </div>
         <div className="stats-row">
           <span className="stat-pill">
             <span className="stat-dot" style={{ background: "var(--text-dim)" }} />
-            {stats.total} total....
+            {stats.total} total
           </span>
           <span className="stat-pill">
             <span className="stat-dot" style={{ background: "var(--safe)" }} />
-            {stats.safe} safe....
+            {stats.safe} safe
           </span>
           <span className="stat-pill">
             <span className="stat-dot" style={{ background: "var(--blocked)" }} />
-            {stats.blocked} blocked....
+            {stats.blocked} blocked
           </span>
         </div>
       </header>
@@ -222,7 +222,7 @@ export default function App() {
         <div className="log-header">
           <h2>Live interaction log</h2>
           <span className="live-dot">
-            <span /> updating every 4s
+            <span /> updating every {LOG_REFRESH_SECONDS}s
           </span>
         </div>
 
